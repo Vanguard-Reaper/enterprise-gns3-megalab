@@ -1,0 +1,138 @@
+========================================================================
+TEST 1: VLAN Segmentation (ACC1)
+Action : Verified active VLANs, port assignments, and blackhole VLAN 666.
+Result : PASS — VLANs 10, 20, 30, 99, 666, and 999 configured properly.
+========================================================================
+ACC1#show vlan brief
+
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+1    default                          active
+10   EMPLOYES                         active    Gi0/2
+20   IT_ADMIN                         active    Gi0/3
+30   INVITES                          active    Gi1/0
+99   MGMT                             active
+666  UNUSED                           active    Gi1/1, Gi1/2, Gi1/3, Gi2/0
+                                                Gi2/1, Gi2/2, Gi2/3, Gi3/0
+                                                Gi3/1, Gi3/2, Gi3/3
+999  NATIVE                           active
+1002 fddi-default                     act/unsup
+1003 token-ring-default               act/unsup
+1004 fddinet-default                  act/unsup
+1005 trnet-default                    act/unsup
+ACC1#
+========================================================================
+TEST 2: 802.1Q Trunking & Native VLAN Hardening (ACC1)
+Action : Checked trunk encapsulation, allowed VLANs, and native VLAN 999.
+Result : PASS — Gi0/0 and Gi0/1 trunking with native VLAN 999.
+========================================================================
+ACC1#show interfaces trunk
+
+Port        Mode             Encapsulation  Status        Native vlan
+Gi0/0       on               802.1q         trunking      999
+Gi0/1       on               802.1q         trunking      999
+
+Port        Vlans allowed on trunk
+Gi0/0       10,20,30,99
+Gi0/1       10,20,30,99
+
+Port        Vlans allowed and active in management domain
+Gi0/0       10,20,30,99
+Gi0/1       10,20,30,99
+
+Port        Vlans in spanning tree forwarding state and not pruned
+Gi0/0       10,20,30,99
+Gi0/1       10,20,30,99
+
+ACC1#
+========================================================================
+TEST 3: Access Port Security — PortFast, BPDU Guard & DHCP Snooping (ACC1)
+Action : Checked edge port config on Gi0/2 and active DHCP Snooping table.
+Result : PASS — PortFast, BPDU Guard, rate limit, and bindings active.
+========================================================================
+ACC1#show ip dhcp snooping binding
+MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface
+------------------  ---------------  ----------  -------------  ----  --------------------
+00:50:79:66:68:02   10.10.30.100     705572      dhcp-snooping   30    GigabitEthernet1/0
+00:50:79:66:68:01   10.10.20.100     734365      dhcp-snooping   20    GigabitEthernet0/3
+00:50:79:66:68:00   10.10.10.101     734358      dhcp-snooping   10    GigabitEthernet0/2
+Total number of bindings: 3
+
+ACC1#
+ACC1#show running-config interface GigabitEthernet0/2
+Building configuration...
+
+Current configuration : 241 bytes
+!
+interface GigabitEthernet0/2
+ description PC1_EMPLOYES
+ switchport access vlan 10
+ switchport mode access
+ media-type rj45
+ negotiation auto
+ spanning-tree portfast edge
+ spanning-tree bpduguard enable
+ ip dhcp snooping limit rate 15
+end
+
+ACC1#
+========================================================================
+TEST 4: LACP EtherChannel (DS1 <-> DS2)
+Action : Verified Port-Channel 1 (Po1) LACP aggregation status.
+Result : PASS — Po1(SU) active with Gi1/0(P) and Gi1/1(P) bundled.
+========================================================================
+DS1#show etherchannel summary
+Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      N - not in use, no aggregation
+        f - failed to allocate aggregator
+
+        M - not in use, minimum links not met
+        m - not in use, port not aggregated due to minimum links not met
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+
+        A - formed by Auto LAG
+
+
+Number of channel-groups in use: 1
+Number of aggregators:           1
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+-----------------------------------------------
+1      Po1(SU)         LACP      Gi1/0(P)    Gi1/1(P)
+
+========================================================================
+TEST 5: Rapid-PVST+ Root Bridge Alignment (DS1 & DS2)
+Action : Verified split Root Bridge placement aligned with HSRP gateways.
+Result : PASS — DS1 is Root for VLANs 10/30; DS2 is Root for VLANs 20/99.
+========================================================================
+DS1#show spanning-tree root
+
+                                        Root    Hello Max Fwd
+Vlan                   Root ID          Cost    Time  Age Dly  Root Port
+---------------- -------------------- --------- ----- --- ---  ------------
+VLAN0010         24586 0cb9.2103.0000         0    2   20  15
+VLAN0020         24596 0c02.6965.0000         3    2   20  15  Po1
+VLAN0030         24606 0cb9.2103.0000         0    2   20  15
+VLAN0099         24675 0c02.6965.0000         3    2   20  15  Po1
+DS1#
+
+ === DS2 ===
+
+
+DS2#show spanning-tree root
+
+                                        Root    Hello Max Fwd
+Vlan                   Root ID          Cost    Time  Age Dly  Root Port
+---------------- -------------------- --------- ----- --- ---  ------------
+VLAN0001         32769 0c02.6965.0000         0    2   20  15           
+VLAN0010         24586 0cb9.2103.0000         3    2   20  15  Po1      
+VLAN0020         24596 0c02.6965.0000         0    2   20  15           
+VLAN0030         24606 0cb9.2103.0000         3    2   20  15  Po1      
+VLAN0099         24675 0c02.6965.0000         0    2   20  15           
+DS2#
+

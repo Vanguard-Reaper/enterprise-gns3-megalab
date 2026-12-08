@@ -1,0 +1,52 @@
+ === PC1 ===
+
+PC1_EMPLOYES> show ip
+
+NAME        : PC1_EMPLOYES[1]
+IP/MASK     : 10.10.10.101/24
+GATEWAY     : 10.10.10.254
+DNS         : 10.20.40.10
+DHCP SERVER : 10.20.40.10
+DHCP LEASE  : 733617, 734400/367200/642600
+DOMAIN NAME : megalab.local
+MAC         : 00:50:79:66:68:00
+LPORT       : 10006
+RHOST:PORT  : 127.0.0.1:10007
+MTU:        : 1500
+
+ === R-CORE1 ===
+
+R-CORE1#show ntp status
+Clock is synchronized, stratum 2, reference is 10.20.40.10
+nominal freq is 1000.0003 Hz, actual freq is 999.5003 Hz, precision is 2**16
+ntp uptime is 131100 (1/100 of seconds), resolution is 1001
+reference time is EEC22D47.2932A5B2 (07:16:23.160 UTC Tue Dec 8 2026)
+clock offset is 253.9624 msec, root delay is 7.87 msec
+root dispersion is 8059.39 msec, peer dispersion is 65.50 msec
+loopfilter state is 'CTRL' (Normal Controlled Loop), drift is 0.000499999 s/s
+system poll interval is 64, last update was 296 sec ago.
+
+R-CORE1#show ntp associations
+
+  address         ref clock       st   when   poll reach  delay  offset   disp
+*~10.20.40.10     .LOCL.           1     27     64     3  4.234 253.962 65.506
+ * sys.peer, # selected, + candidate, - outlyer, x falseticker, ~ configured
+R-CORE1#
+
+ === DS1 ===
+
+DS1#show ntp status
+Clock is synchronized, stratum 2, reference is 10.20.40.10
+nominal freq is 1000.0003 Hz, actual freq is 999.5003 Hz, precision is 2**16
+ntp uptime is 155700 (1/100 of seconds), resolution is 1001
+reference time is EEC22F40.DFA4F1EA (07:24:48.873 UTC Tue Dec 8 2026)
+clock offset is 1777.2550 msec, root delay is 5.81 msec
+root dispersion is 4938.04 msec, peer dispersion is 4.08 msec
+loopfilter state is 'SPIK' (Spike), drift is 0.000499999 s/s
+system poll interval is 64, last update was 61 sec ago.
+DS1#show ntp associations
+
+  address         ref clock       st   when   poll reach  delay  offset   disp
+*~10.20.40.10     .LOCL.           1     61     64    37  5.815 1777.25  4.083
+ * sys.peer, # selected, + candidate, - outlyer, x falseticker, ~ configured
+DS1#

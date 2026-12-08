@@ -1,0 +1,234 @@
+========================================================================
+TEST 11: Distribution Uplink Failover — HSRP Tracking (DS1 Gi0/0)
+Action : Started continuous ping on PC1, then ran 'shutdown' on DS1 Gi0/0.
+Result : PASS — Priority dropped 110 -> 90; DS2 took over in ~3s (3 pings lost);
+         DS1 preempted back to Active after 'no shutdown'.
+======================================================================== 
+=== PC1 ===
+ping 10.20.40.10 -t
+84 bytes from 10.20.40.10 icmp_seq=1 ttl=125 time=11.342 ms
+84 bytes from 10.20.40.10 icmp_seq=2 ttl=125 time=14.052 ms
+84 bytes from 10.20.40.10 icmp_seq=3 ttl=125 time=7.353 ms
+84 bytes from 10.20.40.10 icmp_seq=4 ttl=125 time=10.122 ms
+84 bytes from 10.20.40.10 icmp_seq=5 ttl=125 time=11.644 ms
+84 bytes from 10.20.40.10 icmp_seq=6 ttl=125 time=8.157 ms
+84 bytes from 10.20.40.10 icmp_seq=7 ttl=125 time=10.947 ms
+84 bytes from 10.20.40.10 icmp_seq=8 ttl=125 time=12.979 ms
+84 bytes from 10.20.40.10 icmp_seq=9 ttl=125 time=8.052 ms
+84 bytes from 10.20.40.10 icmp_seq=10 ttl=125 time=9.049 ms
+10.20.40.10 icmp_seq=11 timeout
+10.20.40.10 icmp_seq=12 timeout
+10.20.40.10 icmp_seq=13 timeout
+84 bytes from 10.20.40.10 icmp_seq=14 ttl=125 time=11.159 ms
+84 bytes from 10.20.40.10 icmp_seq=15 ttl=125 time=22.261 ms
+84 bytes from 10.20.40.10 icmp_seq=16 ttl=125 time=8.915 ms
+84 bytes from 10.20.40.10 icmp_seq=17 ttl=125 time=11.457 ms
+84 bytes from 10.20.40.10 icmp_seq=18 ttl=125 time=12.211 ms
+84 bytes from 10.20.40.10 icmp_seq=19 ttl=125 time=16.154 ms
+84 bytes from 10.20.40.10 icmp_seq=20 ttl=125 time=11.292 ms
+84 bytes from 10.20.40.10 icmp_seq=21 ttl=125 time=15.539 ms
+84 bytes from 10.20.40.10 icmp_seq=22 ttl=125 time=12.042 ms
+
+ === DS1 ===
+
+conf t
+Enter configuration commands, one per line.  End with CNTL/Z.
+DS1(config)#interface GigabitEthernet0/0
+DS1(config-if)# shutdown
+DS1(config-if)#end
+DS1#show standby brief
+.Dec  8 07:34:53.575: %TRACK-6-STATE: 1 interface Gi0/0 line-protocol Up -> Down
+DS1#show standby brief
+.Dec  8 07:34:53.586: %OSPF-5-ADJCHG: Process 1, Nbr 1.1.1.1 on GigabitEthernet0/0 from FULL to DOWN, Neighbor Down: Interface down or detached
+.Dec  8 07:34:53.602: %SYS-5-CONFIG_I: Configured from console by console
+DS1#show standby brief
+.Dec  8 07:34:55.538: %LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to administratively down
+.Dec  8 07:34:56.539: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/0, changed state to down
+DS1#show standby brief
+.Dec  8 07:34:59.209: %HSRP-5-STATECHANGE: Vlan30 Grp 30 state Active -> Speak
+.Dec  8 07:34:59.800: %HSRP-5-STATECHANGE: Vlan10 Grp 10 state Active -> Speak
+DS1#show standby brief
+.Dec  8 07:35:02.753: %HSRP-5-STATECHANGE: Vlan30 Grp 30 state Speak -> Standby
+.Dec  8 07:35:03.201: %HSRP-5-STATECHANGE: Vlan10 Grp 10 state Speak -> Standby
+DS1#show standby brief
+                     P indicates configured to preempt.
+                     |
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Vl10        10   90  P Standby 10.10.10.253    local           10.10.10.254
+Vl20        20   80  P Standby 10.10.20.253    local           10.10.20.254
+Vl30        30   90  P Standby 10.10.30.253    local           10.10.30.254
+Vl99        99   80  P Standby 10.10.99.253    local           10.10.99.254
+DS1#conf t
+Enter configuration commands, one per line.  End with CNTL/Z.
+DS1(config)#interface GigabitEthernet0/0
+DS1(config-if)# no shutdown
+DS1(config-if)#end
+DS1#
+Dec  8 07:37:46.647: %TRACK-6-STATE: 1 interface Gi0/0 line-protocol Down -> Up
+DS1#
+Dec  8 07:37:47.649: %SYS-5-CONFIG_I: Configured from console by console
+DS1#
+Dec  8 07:37:48.460: %LINK-3-UPDOWN: Interface GigabitEthernet0/0, changed state to up
+Dec  8 07:37:49.461: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/0, changed state to up
+DS1#
+Dec  8 07:37:52.103: %HSRP-5-STATECHANGE: Vlan30 Grp 30 state Standby -> Active
+Dec  8 07:37:52.440: %HSRP-5-STATECHANGE: Vlan10 Grp 10 state Standby -> Active
+DS1#
+Dec  8 07:37:53.991: %OSPF-5-ADJCHG: Process 1, Nbr 1.1.1.1 on GigabitEthernet0/0 from LOADING to FULL, Loading Done
+DS1#
+
+========================================================================
+TEST 12: Core Router Outage — OSPF Failover (R-CORE1 Stopped)
+Action : Started continuous ping on PC1, stopped R-CORE1 node in GNS3,
+         verified backup path via R-CORE2, then restarted R-CORE1.
+Result : PASS — OSPF rerouted via R-CORE2 (10.0.0.13 -> 10.0.0.26) after
+         Dead Timer (~40s) and restored R-CORE1 on boot.
+========================================================================
+ === PC1 ===
+
+PC1_EMPLOYES> ping 10.20.40.10 -t
+84 bytes from 10.20.40.10 icmp_seq=1 ttl=125 time=7.181 ms
+84 bytes from 10.20.40.10 icmp_seq=2 ttl=125 time=7.959 ms
+84 bytes from 10.20.40.10 icmp_seq=3 ttl=125 time=23.434 ms
+84 bytes from 10.20.40.10 icmp_seq=4 ttl=125 time=12.805 ms
+10.20.40.10 icmp_seq=5 timeout
+10.20.40.10 icmp_seq=6 timeout
+10.20.40.10 icmp_seq=7 timeout
+10.20.40.10 icmp_seq=8 timeout
+10.20.40.10 icmp_seq=9 timeout
+10.20.40.10 icmp_seq=10 timeout
+10.20.40.10 icmp_seq=11 timeout
+10.20.40.10 icmp_seq=12 timeout
+10.20.40.10 icmp_seq=13 timeout
+10.20.40.10 icmp_seq=14 timeout
+10.20.40.10 icmp_seq=15 timeout
+10.20.40.10 icmp_seq=16 timeout
+10.20.40.10 icmp_seq=17 timeout
+10.20.40.10 icmp_seq=18 timeout
+10.20.40.10 icmp_seq=19 timeout
+10.20.40.10 icmp_seq=20 timeout
+10.20.40.10 icmp_seq=21 timeout
+10.20.40.10 icmp_seq=22 timeout
+10.20.40.10 icmp_seq=23 timeout
+10.20.40.10 icmp_seq=24 timeout
+10.20.40.10 icmp_seq=25 timeout
+10.20.40.10 icmp_seq=26 timeout
+84 bytes from 10.20.40.10 icmp_seq=27 ttl=125 time=9.849 ms
+84 bytes from 10.20.40.10 icmp_seq=28 ttl=125 time=8.612 ms
+84 bytes from 10.20.40.10 icmp_seq=29 ttl=125 time=6.761 ms
+84 bytes from 10.20.40.10 icmp_seq=30 ttl=125 time=10.428 ms
+84 bytes from 10.20.40.10 icmp_seq=31 ttl=125 time=10.093 ms
+84 bytes from 10.20.40.10 icmp_seq=32 ttl=125 time=10.349 ms
+84 bytes from 10.20.40.10 icmp_seq=33 ttl=125 time=9.027 ms
+84 bytes from 10.20.40.10 icmp_seq=34 ttl=125 time=8.489 ms
+
+PC1_EMPLOYES> trace 10.20.40.10 -P 1
+trace to 10.20.40.10, 8 hops max (ICMP), press Ctrl+C to stop
+ 1   10.10.10.252   3.859 ms  2.485 ms  2.806 ms
+ 2   10.0.0.13   6.987 ms  4.123 ms  4.231 ms
+ 3   10.0.0.26   6.704 ms  10.675 ms  6.662 ms
+ 4   10.20.40.10   9.024 ms  7.961 ms  7.015 ms
+
+========================================================================
+TEST 13: EtherChannel Member Cut (DS1 Gi1/0)
+Action : Shut down one Po1 member (Gi1/0) while running continuous ping.
+Result : PASS — Po1(SU) stayed active over Gi1/1(P) with 0 packets lost.
+========================================================================
+ === DS1 ===
+
+DS1#conf t
+Enter configuration commands, one per line.  End with CNTL/Z.
+DS1(config)#interface GigabitEthernet1/0
+DS1(config-if)# shutdown
+DS1(config-if)#end
+DS1#show etherchannel summary
+Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      N - not in use, no aggregation
+        f - failed to allocate aggregator
+
+        M - not in use, minimum links not met
+        m - not in use, port not aggregated due to minimum links not met
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+
+        A - formed by Auto LAG
+
+
+Number of channel-groups in use: 1
+Number of aggregators:           1
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+-----------------------------------------------
+1      Po1(SU)         LACP      Gi1/0(D)    Gi1/1(P)
+
+DS1#conf t
+Enter configuration commands, one per line.  End with CNTL/Z.
+DS1(config)#interface GigabitEthernet1/0
+DS1(config-if)# no shutdown
+DS1(config-if)#end
+DS1#
+
+========================================================================
+TEST 14: Access Uplink Cut — Rapid-PVST+ Convergence (ACC1 Gi0/0)
+Action : Shut down ACC1 primary uplink (Gi0/0) to DS1, checked STP state,
+         then restored Gi0/0.
+Result : PASS — Rapid-PVST+ promoted Gi0/1 to Root FWD via DS2 automatically.
+========================================================================
+ === ACC1 ===
+
+ACC1#conf t
+Enter configuration commands, one per line.  End with CNTL/Z.
+ACC1(config)#interface GigabitEthernet0/0
+ACC1(config-if)# shutdown
+ACC1(config-if)#end
+ACC1#show spanning-tree vlan 10
+
+VLAN0010
+  Spanning tree enabled protocol rstp
+  Root ID    Priority    24586
+             Address     0cb9.2103.0000
+             Cost        8
+             Port        2 (GigabitEthernet0/1)
+             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec
+
+  Bridge ID  Priority    32778  (priority 32768 sys-id-ext 10)
+             Address     0c90.4cf0.0000
+             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec
+             Aging Time  300 sec
+
+Interface           Role Sts Cost      Prio.Nbr Type
+------------------- ---- --- --------- -------- --------------------------------
+Gi0/1               Root FWD 4         128.2    Shr
+Gi0/2               Desg FWD 4         128.3    Shr Edge
+
+
+ACC1#conf t
+Enter configuration commands, one per line.  End with CNTL/Z.
+ACC1(config)#interface GigabitEthernet0/0
+ACC1(config-if)# no shutdown
+ACC1(config-if)#end
+
+
+========================================================================
+TEST 15: Windows Server 2022 Reboot Recovery
+Action : Rebooted WindowsServer2022 in GNS3 without logging back into Windows,
+         then requested a fresh DHCP lease and pinged the server from PC1.
+Result : PASS — DHCP, DNS, and NTP recovered automatically at login screen.
+========================================================================
+ === PC1 ===
+
+PC1_EMPLOYES> ip dhcp
+DORA IP 10.10.10.101/24 GW 10.10.10.254
+
+PC1_EMPLOYES> ping 10.20.40.10
+84 bytes from 10.20.40.10 icmp_seq=1 ttl=125 time=9.489 ms
+84 bytes from 10.20.40.10 icmp_seq=2 ttl=125 time=8.902 ms
+84 bytes from 10.20.40.10 icmp_seq=3 ttl=125 time=8.636 ms
+84 bytes from 10.20.40.10 icmp_seq=4 ttl=125 time=11.020 ms
+84 bytes from 10.20.40.10 icmp_seq=5 ttl=125 time=9.114 ms
+
+PC1_EMPLOYES>

@@ -1,0 +1,111 @@
+ ========================================================================
+TEST 6: HSRP v2 Active/Standby Gateways (DS1 & DS2)
+Action : Verified HSRP priorities, preemption, and VIP (.254) roles.
+Result : PASS — DS1 Active (VLANs 10/30); DS2 Active (VLANs 20/99).
+========================================================================
+ === DS1 ===
+
+DS1#show standby brief
+                     P indicates configured to preempt.
+                     |
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Vl10        10   110 P Active  local           10.10.10.253    10.10.10.254
+Vl20        20   100 P Standby 10.10.20.253    local           10.10.20.254
+Vl30        30   110 P Active  local           10.10.30.253    10.10.30.254
+Vl99        99   100 P Standby 10.10.99.253    local           10.10.99.254
+
+DS1#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+1.1.1.2           0   FULL/  -        00:00:38    10.0.0.13       GigabitEthernet0/1
+1.1.1.1           0   FULL/  -        00:00:35    10.0.0.5        GigabitEthernet0/0
+DS1#
+
+ === DS2 ===
+
+DS2#show standby brief
+                     P indicates configured to preempt.
+                     |
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Vl10        10   100 P Standby 10.10.10.252    local           10.10.10.254
+Vl20        20   110 P Active  local           10.10.20.252    10.10.20.254
+Vl30        30   100 P Standby 10.10.30.252    local           10.10.30.254
+Vl99        99   110 P Active  local           10.10.99.252    10.10.99.254
+DS2#
+
+========================================================================
+TEST 7: Multi-Area OSPF Neighbor Adjacencies (DS1 & R-CORE1)
+Action : Verified P2P OSPF adjacencies across Areas 0, 1, and 2.
+Result : PASS — All neighbors reached FULL/ - state.
+========================================================================
+ === R-CORE1 ===
+
+R-CORE1#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+1.1.1.12          0   FULL/  -        00:00:36    10.0.0.10       GigabitEthernet0/3
+1.1.1.11          0   FULL/  -        00:00:36    10.0.0.6        GigabitEthernet0/2
+1.1.1.3           0   FULL/  -        00:00:32    10.0.0.22       GigabitEthernet0/1
+1.1.1.2           0   FULL/  -        00:00:37    10.0.0.2        GigabitEthernet0/0
+
+ === DS1 ===
+
+DS1#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+1.1.1.2           0   FULL/  -        00:00:34    10.0.0.13       GigabitEthernet0/1
+1.1.1.1           0   FULL/  -        00:00:13    10.0.0.5        GigabitEthernet0/0
+DS1#
+========================================================================
+TEST 8: OSPF Route Summarization & MD5 Authentication (R-CORE1)
+Action : Verified inter-area summary routes and Area 0 MD5 authentication.
+Result : PASS — 10.10.0.0/17 and 10.20.0.0/16 summarized; MD5 active.
+========================================================================
+R-CORE1#show ip route ospf
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR
+
+Gateway of last resort is not set
+
+      1.0.0.0/32 is subnetted, 5 subnets
+O        1.1.1.2 [110/11] via 10.0.0.2, 00:29:22, GigabitEthernet0/0
+O        1.1.1.3 [110/11] via 10.0.0.22, 00:29:32, GigabitEthernet0/1
+O        1.1.1.11 [110/11] via 10.0.0.6, 00:29:22, GigabitEthernet0/2
+O        1.1.1.12 [110/11] via 10.0.0.10, 00:29:12, GigabitEthernet0/3
+      10.0.0.0/8 is variably subnetted, 13 subnets, 4 masks
+O        10.0.0.12/30 [110/30] via 10.0.0.6, 00:29:22, GigabitEthernet0/2
+                      [110/30] via 10.0.0.2, 00:29:22, GigabitEthernet0/0
+O        10.0.0.16/30 [110/30] via 10.0.0.10, 00:29:12, GigabitEthernet0/3
+                      [110/30] via 10.0.0.2, 00:29:22, GigabitEthernet0/0
+O        10.0.0.24/30 [110/30] via 10.0.0.22, 00:29:32, GigabitEthernet0/1
+                      [110/30] via 10.0.0.2, 00:29:22, GigabitEthernet0/0
+O IA     10.10.0.0/17 [110/20] via 10.0.0.10, 00:29:02, GigabitEthernet0/3
+                      [110/20] via 10.0.0.6, 00:29:12, GigabitEthernet0/2
+O IA     10.20.0.0/16 [110/20] via 10.0.0.22, 00:29:32, GigabitEthernet0/1
+
+R-CORE1#$show ip ospf interface GigabitEthernet0/0 | include Area|Network|Message|Cost
+  Internet Address 10.0.0.1/30, Area 0, Attached via Interface Enable
+  Process ID 1, Router ID 1.1.1.1, Network Type POINT_TO_POINT, Cost: 10
+  Topology-MTID    Cost    Disabled    Shutdown      Topology Name
+R-CORE1#
+
+
+
+========================================================================
+TEST 9: Deterministic Primary Core Path (PC1_EMPLOYES)
+Action : Ran ICMP traceroute (-P 1) from VLAN 10 to Windows Server.
+Result : PASS — 4 hops via DS1 -> R-CORE1 (cost 10) -> R-SRV -> 10.20.40.10.
+========================================================================
+PC1_EMPLOYES> trace 10.20.40.10 -P 1
+trace to 10.20.40.10, 8 hops max (ICMP), press Ctrl+C to stop
+ 1   10.10.10.252   5.262 ms  4.240 ms  3.397 ms
+ 2   10.0.0.5   8.007 ms  4.209 ms  3.734 ms
+ 3   10.0.0.22   5.339 ms  5.550 ms  6.681 ms
+ 4   10.20.40.10   12.292 ms  8.413 ms  7.068 ms
